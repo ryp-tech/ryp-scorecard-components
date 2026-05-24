@@ -1,0 +1,12 @@
+node_modules/
+dist/
+*.local
+.DS_Store
+.idea/
+.vscode/
+
+# Agent / tooling config (org-wide pattern — see ryp-dev-docs)
+.claude/
+.agents/
+.mcp.json
+skills-lock.json
