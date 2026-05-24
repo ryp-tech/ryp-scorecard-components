@@ -6,7 +6,24 @@
 // comparative copy between the manager (cct-dash) and self (cct-portal)
 // views: members never see named peers' numbers or ranks.
 
-export type { ViewerRole, TbdData } from './types';
+export type {
+  ViewerRole,
+  PercentileBand,
+  TileContext,
+  ManagerContext,
+  SelfContext,
+  ScorecardHeaderData,
+  ScorecardTileData,
+  MonthlyTrendData,
+  MonthlyTrendPoint,
+  PeriodComparisonData,
+  PeriodComparisonRow,
+  HourlyActivityData,
+  HourlyActivityCell,
+} from './types';
+
+export { defaultTheme } from './theme';
+export type { Theme } from './theme';
 
 export { ScorecardHeader } from './ScorecardHeader';
 export type { ScorecardHeaderProps } from './ScorecardHeader';

@@ -7,8 +7,9 @@ import { fileURLToPath } from 'url';
 const __dirname = fileURLToPath(new URL('.', import.meta.url));
 
 // Library build: emits both ESM and CJS, plus a single bundled .d.ts via
-// vite-plugin-dts. react / react-dom stay external (peer deps) so consumers
-// reuse their own copies and there's only one React instance at runtime.
+// vite-plugin-dts. react / react-dom / recharts stay external (peer deps) so
+// consumers reuse their own copies and there's only one React (and one
+// recharts) instance at runtime.
 export default defineConfig({
   plugins: [
     react(),
@@ -22,9 +23,9 @@ export default defineConfig({
       fileName: (format) => (format === 'es' ? 'index.js' : 'index.cjs'),
     },
     rollupOptions: {
-      external: ['react', 'react-dom', 'react/jsx-runtime'],
+      external: ['react', 'react-dom', 'react/jsx-runtime', 'recharts'],
       output: {
-        globals: { react: 'React', 'react-dom': 'ReactDOM' },
+        globals: { react: 'React', 'react-dom': 'ReactDOM', recharts: 'Recharts' },
       },
     },
     sourcemap: true,

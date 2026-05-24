@@ -11,12 +11,14 @@ fetches itself; no data fetching happens inside the package.
 
 ## Status
 
-- **Step 1 — scaffold + stubs (current).** Package builds; all five components
-  exported as typed stubs.
-- **Step 2 — extract.** Lift the real implementations from `cct-dash`'s
-  Member Scorecard page (one PR per component or one big PR, TBD).
-- **Step 3 — refactor `cct-dash`** to import from this package.
-- **Step 4 — add the *My KPIs* tab to `cct-portal`** consuming the same components.
+- ~~Step 1 — scaffold + stubs.~~ Done.
+- **Step 2 — extract (current).** Real implementations lifted from `cct-dash`'s
+  Member Scorecard page; concrete `data` types; `recharts` as a peer dep.
+- **Step 3 — refactor `cct-dash`** to import from this package (see the
+  paired `extract-scorecard-to-package` branch in cct-dash).
+- **Step 4 — add the *My KPIs* tab to `cct-portal`** consuming the same
+  components with `viewerRole="self"` and a new `/api/cct/my-scorecard`
+  endpoint.
 
 ## Exports
 
@@ -28,11 +30,14 @@ fetches itself; no data fetching happens inside the package.
 | `PeriodComparisonTable` | Rolling period comparison |
 | `HourlyActivityHeatmap` | Last 7 days × hour, productivity % |
 
-Each component takes `{ viewerRole, data }`:
+Each component takes `{ viewerRole, data, theme? }`:
 
 ```ts
 type ViewerRole = 'manager' | 'self';
 ```
+
+`theme` is optional — defaults to the cct-dash `BRAND` palette (`defaultTheme`
+export). Pass an override to harmonise with a different portal's palette.
 
 `viewerRole` switches the comparative copy:
 - `manager`: shows named ranks and peer counts as cct-dash does today
@@ -49,12 +54,16 @@ CCT Portal users never get a link to it.
 ```jsonc
 // package.json
 "dependencies": {
-  "@ryp/scorecard-components": "github:<owner>/ryp-scorecard-components#main"
+  "@ryp/scorecard-components": "github:ryp-tech/ryp-scorecard-components#main",
+  "react": "^18.2.0",
+  "react-dom": "^18.2.0",
+  "recharts": "^2.12.0"
 }
 ```
 
-The package's `prepare` script runs `vite build` after install, so consumers
-get the built `dist/` even though it isn't committed.
+`react`, `react-dom`, and `recharts` are **peer deps** — consumers must
+install them. The package's `prepare` script runs `vite build` after install,
+so consumers get the built `dist/` even though it isn't committed.
 
 ## Consumer Tailwind setup
 
