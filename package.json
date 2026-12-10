@@ -1,6 +1,6 @@
 {
   "name": "@ryp/scorecard-components",
-  "version": "0.3.1",
+  "version": "0.3.2",
   "description": "Shared React components for the RYP Member Scorecard and Conversation Quality views (used by cct-dash and cct-portal).",
   "type": "module",
   "main": "./dist/index.cjs",

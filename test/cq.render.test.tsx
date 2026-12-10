@@ -77,3 +77,22 @@ describe('averageMinCalls', () => {
     expect(t).not.toMatch(/Checkpoint A1\s*\d+%/);   // booking rate by checkpoint: under the floor, blank
   });
 });
+
+describe('copy with only the booking rate label', () => {
+  it('renames the booking rate everywhere, with no hints and no sentence titles', () => {
+    const html = renderToStaticMarkup(<ConversationQualityView framework={fw} all={rows} rows={rows} averageMinCalls={0} copy={{ bookingRateLabel: 'RATE' }} />);
+    const titles = [...html.matchAll(/title="([^"]*)"/g)].map((m) => m[1]);
+    expect(titles.filter((t) => /\b(where|average|over|met on)\b/i.test(t))).toEqual([]);
+    expect(html).not.toContain('cursor:help');
+    const t = text(html);
+    expect(t).toContain('Call score vs RATE');
+    expect(t).toContain('RATE by checkpoint and call score');
+    expect(t).not.toMatch(/booking rate/i);
+  });
+  it('a section\'s own copy key turns on its hint and sentence titles', () => {
+    const titles = (c: Record<string, string>) => [...renderToStaticMarkup(<ConversationQualityView framework={fw} all={rows} rows={rows} copy={c} />).matchAll(/title="([^"]*)"/g)].map((m) => m[1]);
+    expect(titles({ outcomes: 'x' })).toContain('Average over 12 calls where it applies');
+    expect(titles({ detail: 'x' }).some((t) => t.startsWith('Met on '))).toBe(true);
+    expect(titles({ coordinators: 'x' })).toContain('Outcome 1 Alpha: average percentage');
+  });
+});

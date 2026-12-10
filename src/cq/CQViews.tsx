@@ -10,8 +10,10 @@ import { criteriaVersion, parseBlocks, parseInline, type MdBlock } from './markd
 import type { CQCall, CQCopy, CQCoordinatorRow, CQFramework, CQLinks, CQSummary, CQWeekPoint } from './types';
 
 /**
- * Props every section takes. Without `copy` the views carry no explanatory text: no ⓘ hints, and hover
- * titles show values only (e.g. "62% · 14 calls", "40% · 4 of 10").
+ * Props every section takes. Explanatory text is per section: a section shows its ⓘ hint and sentence hover
+ * titles only when its own copy key is set (outcomes, detail, coordinators, ...); otherwise hover titles show
+ * values only (e.g. "62% · 14 calls", "40% · 4 of 10"). `copy.bookingRateLabel` alone only renames the
+ * booking rate.
  */
 export interface CQCommonProps {
   /**
@@ -86,7 +88,7 @@ export function OutcomeAverages({ sum, framework, copy, theme = defaultTheme }: 
         <div key={g.n} style={{ marginBottom: 10 }}>
           <div style={{ display: 'grid', gridTemplateColumns: '200px 1fr 130px', alignItems: 'center', gap: 12 }}>
             <div style={{ fontSize: 13, color: theme.charcoal }}>{outcomeLabel(g)}</div>
-            <Bar theme={theme} value={g.avg} title={copy ? `Average over ${g.calls} calls where it applies` : `${pct(g.avg)} · ${callsText(g.calls)}`} />
+            <Bar theme={theme} value={g.avg} title={copy?.outcomes ? `Average over ${g.calls} calls where it applies` : `${pct(g.avg)} · ${callsText(g.calls)}`} />
             <div style={{ fontSize: 13, color: theme.charcoal, textAlign: 'right' }}><strong>{pct(g.avg)}</strong> <span style={s.small}>{callsText(g.calls)}</span></div>
           </div>
           {g.n === framework.detail.outcome && (
@@ -125,7 +127,7 @@ export function Outcome2Section({ rows, framework, copy, averageMinCalls = MIN_C
             {d.checkpoints.filter((c) => c.group === grp.key).map((c) => (
               <div key={c.name} style={{ display: 'grid', gridTemplateColumns: '1fr 90px 90px', alignItems: 'center', gap: 10, marginBottom: 4 }}>
                 <div style={{ fontSize: 13, color: theme.charcoal }}>{c.label}</div>
-                <Bar theme={theme} value={c.rate} title={copy ? `Met on ${c.met} of ${c.n} calls where it applies` : `${pct(c.rate)} · ${c.met} of ${c.n}`} />
+                <Bar theme={theme} value={c.rate} title={copy?.detail ? `Met on ${c.met} of ${c.n} calls where it applies` : `${pct(c.rate)} · ${c.met} of ${c.n}`} />
                 <div style={{ fontSize: 13, color: theme.charcoal, textAlign: 'right' }}><strong>{pct(c.rate)}</strong> <span style={s.small}>n {c.n}</span></div>
               </div>
             ))}
@@ -309,7 +311,7 @@ export function CoordinatorTable({ rows, coordinators, loadCalls, framework, lin
                 {head('name', 'Coordinator', 'left')}
                 {head('calls', 'Calls scored')}
                 {framework.gates.map((g) => [
-                  head(`g${g.n}`, `O${g.n}`, 'right', copy ? `${outcomeLabel(g)}: average percentage` : outcomeLabel(g)),
+                  head(`g${g.n}`, `O${g.n}`, 'right', copy?.coordinators ? `${outcomeLabel(g)}: average percentage` : outcomeLabel(g)),
                   g.n === detailN && head('openQuestions', 'Open questions per call'),
                 ])}
                 {head('focusAvg', 'Lowest outcome', 'left')}
@@ -327,7 +329,7 @@ export function CoordinatorTable({ rows, coordinators, loadCalls, framework, lin
                       <td style={s.td}>{c.calls}</td>
                       {c.gates.map((g) => (
                         <Fragment key={g.n}>
-                          <td title={copy ? `Average over ${g.calls} calls where it applies` : `${pct(g.avg)} · ${callsText(g.calls)}`} style={{ ...s.td, ...(g.n === c.focus ? { background: theme.blush, fontWeight: 700 } : {}) }}>{pct(g.avg)}</td>
+                          <td title={copy?.coordinators ? `Average over ${g.calls} calls where it applies` : `${pct(g.avg)} · ${callsText(g.calls)}`} style={{ ...s.td, ...(g.n === c.focus ? { background: theme.blush, fontWeight: 700 } : {}) }}>{pct(g.avg)}</td>
                           {g.n === detailN && <td style={s.td}>{perCall(c.openQuestions)}</td>}
                         </Fragment>
                       ))}
@@ -363,7 +365,7 @@ export function ScoreVsBooked({ coordinators, framework, copy, theme = defaultTh
   const yRange = dots.length ? axisRange(dots.map((d) => d.y)) : ([0, 1] as [number, number]);
   return (
     <Card theme={theme}>
-      <SectionTitle theme={theme} hint={copy?.scoreVsBooked}>Call score vs {rateLabel.toLowerCase()}</SectionTitle>
+      <SectionTitle theme={theme} hint={copy?.scoreVsBooked}>Call score vs {rateLabel}</SectionTitle>
       {dots.length === 0 ? <div style={s.small}>No coordinator with {MIN_CALLS} scored calls in this period.</div> : (
         <ResponsiveContainer width="100%" height={320}>
           <ScatterChart margin={{ top: 10, right: 24, bottom: 24, left: 8 }}>
