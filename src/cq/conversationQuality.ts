@@ -102,8 +102,8 @@ export function createConversationQuality(fw: CQFramework) {
     return fw.gates.map((gate, i) => ({ ...gate, calls: n[i], avg: floor(den[i] ? num[i] / den[i] : null, n[i], min) }));
   }
 
-  /** The detail outcome: each group's weighted average, and each checkpoint's weighted met rate. */
-  function outcome2Detail(rows: CQCall[], key: 'w' | 'wb' = 'w') {
+  /** The detail outcome: each group's weighted average, and each checkpoint's weighted met rate (min: the floor). */
+  function outcome2Detail(rows: CQCall[], key: 'w' | 'wb' = 'w', min = MIN_CALLS) {
     const groups = fw.detail.groups.map((g) => ({ ...g, calls: 0, num: 0, den: 0 }));
     const cps = fw.detail.checkpoints.map((c) => ({ ...c, n: 0, met: 0, num: 0, den: 0 }));
     for (const r of rows) {
@@ -128,8 +128,8 @@ export function createConversationQuality(fw: CQFramework) {
       }
     }
     return {
-      groups: groups.map(({ num, den, ...g }) => ({ ...g, avg: floor(den ? num / den : null, g.calls) })),
-      checkpoints: cps.map(({ num, den, ...c }) => ({ ...c, rate: floor(den ? num / den : null, c.n) })),
+      groups: groups.map(({ num, den, ...g }) => ({ ...g, avg: floor(den ? num / den : null, g.calls, min) })),
+      checkpoints: cps.map(({ num, den, ...c }) => ({ ...c, rate: floor(den ? num / den : null, c.n, min) })),
     };
   }
 
@@ -142,8 +142,8 @@ export function createConversationQuality(fw: CQFramework) {
     };
   }
 
-  /** One point per Monday week: calls, average call score and each outcome's average (g1..gN). */
-  function weekly(rows: CQCall[]): CQWeekPoint[] {
+  /** One point per Monday week: calls, average call score and each outcome's average (g1..gN); min: the floor. */
+  function weekly(rows: CQCall[], min = MIN_CALLS): CQWeekPoint[] {
     const byWeek = new Map<string, CQCall[]>();
     for (const r of rows) {
       const w = mondayOf(r.date);
@@ -151,7 +151,7 @@ export function createConversationQuality(fw: CQFramework) {
       byWeek.get(w)!.push(r);
     }
     return [...byWeek.keys()].sort().map((week) => {
-      const sum = summarise(byWeek.get(week)!);
+      const sum = summarise(byWeek.get(week)!, 'w', min);
       const point: CQWeekPoint = { week, calls: sum.calls, avgScore: sum.avgScore };
       sum.gates.forEach((g) => { point[`g${g.n}`] = g.avg; });
       return point;
@@ -159,8 +159,8 @@ export function createConversationQuality(fw: CQFramework) {
   }
 
   /** The baseline figures (baseline window, baseline weights), from all rows whatever range is picked. */
-  function baseline(allRows: CQCall[]) {
-    const sum = summarise(allRows.filter((r) => r.date >= fw.baseline.from && r.date <= fw.baseline.to && weightOf(r, 'wb') > 0), 'wb');
+  function baseline(allRows: CQCall[], min = MIN_CALLS) {
+    const sum = summarise(allRows.filter((r) => r.date >= fw.baseline.from && r.date <= fw.baseline.to && weightOf(r, 'wb') > 0), 'wb', min);
     const out: { calls: number; avgScore: number | null; [g: string]: number | null } = { calls: sum.calls, avgScore: sum.avgScore };
     sum.gates.forEach((g) => { out[`g${g.n}`] = g.avg; });
     return out;

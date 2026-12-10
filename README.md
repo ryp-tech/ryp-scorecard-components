@@ -112,7 +112,7 @@ scoring, so this public package contains none of it.
 | `OutcomeAverages`, `Outcome2Section`, `WeeklyTrend`, `CoordinatorTable`, `CallList`, `ScoreVsBooked`, `BookedByScore` | the individual sections |
 | `CriteriaSection` | renders a criteria document passed as `md` (fetched from your own backend; nothing is bundled). Collapsed; `onOpen` fires when it is opened so `md` can be loaded only then, showing `version` and a loading line meanwhile (or `error`) |
 | `createConversationQuality(framework)` | the pure maths: `summarise`, `weekly`, `baseline`, `byCoordinator`, `outcome2Detail`, `bookedByCheckpoint`, `bookedByBand`, … |
-| `DateRangeSelector`, `filterByRange` | range picking (`react-day-picker` is an optional peer dependency; import `react-day-picker/style.css` yourself) |
+| `DateRangeSelector`, `filterByRange` | range picking (`react-day-picker` is a peer dependency, needed by any import of this package; import `react-day-picker/style.css` yourself) |
 | `parseBlocks`, `parseInline`, `criteriaVersion` | the small, HTML-free markdown reader |
 | `exampleFramework` | a synthetic framework for tests and previews; not a real scorecard |
 

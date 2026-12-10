@@ -58,7 +58,12 @@ describe('CriteriaSection, loaded on open', () => {
     expect(host.textContent).toContain('Scorecard version 0.1.');
     expect(opened).toBe(0);
     const details = host.querySelector('details') as HTMLDetailsElement;
-    await act(async () => { details.open = true; details.dispatchEvent(new Event('toggle')); });
+    // jsdom fires 'toggle' itself (asynchronously) when open is set: wait for it rather than dispatching one.
+    await act(async () => {
+      const toggled = new Promise((r) => details.addEventListener('toggle', r, { once: true }));
+      details.open = true;
+      await toggled;
+    });
     expect(opened).toBe(1);
     expect(host.textContent).toContain('Loading the criteria');
     await render('# Made-up heading\nScorecard version: `0.2`\n\nA made-up line.');

@@ -48,3 +48,32 @@ describe('render', () => {
     expect(t).toContain('Made-up');
   });
 });
+
+describe('no explanatory text without copy', () => {
+  it('hover titles are values only without copy, sentences with it', () => {
+    const titles = (h: string) => [...h.matchAll(/title="([^"]*)"/g)].map((m) => m[1].replace(/&#x27;/g, "'"));
+    const plain = titles(renderToStaticMarkup(<ConversationQualityView framework={fw} all={rows} rows={rows} />));
+    expect(plain.length).toBeGreaterThan(0);
+    const sentences = plain.filter((t) => /\b(where|average|over|met on)\b/i.test(t));
+    expect(sentences).toEqual([]);
+    expect(plain.some((t) => /^\d+% · 12 calls$/.test(t))).toBe(true);
+    const withCopy = titles(renderToStaticMarkup(<ConversationQualityView framework={fw} all={rows} rows={rows} copy={{ outcomes: 'Made-up hint' }} />));
+    expect(withCopy).toContain('Average over 12 calls where it applies');
+  });
+});
+
+describe('averageMinCalls', () => {
+  const few = rows.slice(0, 3);
+  it('default: averages on fewer than MIN_CALLS calls are blank (as cct-dash)', () => {
+    const t = text(renderToStaticMarkup(<ConversationQualityView framework={fw} all={few} rows={few} />));
+    expect(t).toMatch(/Average call score\s*–/);
+  });
+  it('0: averages show at any number of calls; the booking rate figures keep MIN_CALLS', () => {
+    const t = text(renderToStaticMarkup(<ConversationQualityView framework={fw} all={few} rows={few} averageMinCalls={0} />));
+    expect(t).toMatch(/Average call score\s*\d+%/);
+    expect(t).toMatch(/Outcome 1 Alpha\s*80%/);
+    expect(t).toMatch(/Group one\s*50%/);
+    expect(t).toContain('No coordinator with 10 scored calls in this period.');
+    expect(t).not.toMatch(/Checkpoint A1\s*\d+%/);   // booking rate by checkpoint: under the floor, blank
+  });
+});

@@ -113,3 +113,18 @@ describe('formatting helpers', () => {
     expect(sortRows(r, 'k', 'desc').map((x) => x.k)).toEqual([2, 1, null]);
   });
 });
+
+describe('the average floor is a parameter', () => {
+  const few = times(3, () => call('2030-01-07', 'a', { sp: 60, p: [100, 50, null], p2: [50, null], c2: '1--', wb: 1, el: 1, bk: 1 }));
+  it('summarise, outcome2Detail, weekly and baseline take min; the booking rate keeps MIN_CALLS', () => {
+    expect(Q.summarise(few).avgScore).toBeNull();
+    expect(Q.summarise(few, 'w', 0).avgScore).toBeCloseTo(0.6);
+    expect(Q.outcome2Detail(few).groups[0].avg).toBeNull();
+    expect(Q.outcome2Detail(few, 'w', 0).groups[0].avg).toBeCloseTo(0.5);
+    expect(Q.outcome2Detail(few, 'w', 0).checkpoints[0]).toMatchObject({ n: 3, rate: 1 });
+    expect(Q.weekly(few)[0].avgScore).toBeNull();
+    expect(Q.weekly(few, 0)[0].avgScore).toBeCloseTo(0.6);
+    expect(Q.baseline(few, 0).avgScore).toBeCloseTo(0.6);
+    expect(Q.bookedAfterCall(few)).toEqual({ n: 3, booked: 3, rate: null });
+  });
+});

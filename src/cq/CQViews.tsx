@@ -9,8 +9,17 @@ import { DASH, MIN_CALLS, axisRange, createConversationQuality, pct, perCall, so
 import { criteriaVersion, parseBlocks, parseInline, type MdBlock } from './markdown';
 import type { CQCall, CQCopy, CQCoordinatorRow, CQFramework, CQLinks, CQSummary, CQWeekPoint } from './types';
 
-/** Props every section takes. */
+/**
+ * Props every section takes. Without `copy` the views carry no explanatory text: no ⓘ hints, and hover
+ * titles show values only (e.g. "62% · 14 calls", "40% · 4 of 10").
+ */
 export interface CQCommonProps {
+  /**
+   * The fewest scored calls an average is shown on (outcome averages, call score, open questions, the
+   * detail outcome, the weekly trend and its baseline). Default MIN_CALLS. The booking rate figures (the
+   * score-vs-booking chart and the booking rate by checkpoint and band) always keep MIN_CALLS.
+   */
+  averageMinCalls?: number;
   framework: CQFramework;
   links?: CQLinks;
   copy?: CQCopy;
@@ -77,7 +86,7 @@ export function OutcomeAverages({ sum, framework, copy, theme = defaultTheme }: 
         <div key={g.n} style={{ marginBottom: 10 }}>
           <div style={{ display: 'grid', gridTemplateColumns: '200px 1fr 130px', alignItems: 'center', gap: 12 }}>
             <div style={{ fontSize: 13, color: theme.charcoal }}>{outcomeLabel(g)}</div>
-            <Bar theme={theme} value={g.avg} title={`Average over ${g.calls} calls where it applies`} />
+            <Bar theme={theme} value={g.avg} title={copy ? `Average over ${g.calls} calls where it applies` : `${pct(g.avg)} · ${callsText(g.calls)}`} />
             <div style={{ fontSize: 13, color: theme.charcoal, textAlign: 'right' }}><strong>{pct(g.avg)}</strong> <span style={s.small}>{callsText(g.calls)}</span></div>
           </div>
           {g.n === framework.detail.outcome && (
@@ -93,9 +102,9 @@ export function OutcomeAverages({ sum, framework, copy, theme = defaultTheme }: 
 
 // ── The detail outcome: its groups and checkpoints ─────────────────────────────────────────────────────
 export interface Outcome2SectionProps extends CQCommonProps { rows: CQCall[] }
-export function Outcome2Section({ rows, framework, copy, theme = defaultTheme }: Outcome2SectionProps) {
+export function Outcome2Section({ rows, framework, copy, averageMinCalls = MIN_CALLS, theme = defaultTheme }: Outcome2SectionProps) {
   const cq = useCQ(framework);
-  const d = useMemo(() => cq.outcome2Detail(rows), [cq, rows]);
+  const d = useMemo(() => cq.outcome2Detail(rows, 'w', averageMinCalls), [cq, rows, averageMinCalls]);
   const s = styles(theme);
   return (
     <Card theme={theme}>
@@ -116,7 +125,7 @@ export function Outcome2Section({ rows, framework, copy, theme = defaultTheme }:
             {d.checkpoints.filter((c) => c.group === grp.key).map((c) => (
               <div key={c.name} style={{ display: 'grid', gridTemplateColumns: '1fr 90px 90px', alignItems: 'center', gap: 10, marginBottom: 4 }}>
                 <div style={{ fontSize: 13, color: theme.charcoal }}>{c.label}</div>
-                <Bar theme={theme} value={c.rate} title={`Met on ${c.met} of ${c.n} calls where it applies`} />
+                <Bar theme={theme} value={c.rate} title={copy ? `Met on ${c.met} of ${c.n} calls where it applies` : `${pct(c.rate)} · ${c.met} of ${c.n}`} />
                 <div style={{ fontSize: 13, color: theme.charcoal, textAlign: 'right' }}><strong>{pct(c.rate)}</strong> <span style={s.small}>n {c.n}</span></div>
               </div>
             ))}
@@ -300,7 +309,7 @@ export function CoordinatorTable({ rows, coordinators, loadCalls, framework, lin
                 {head('name', 'Coordinator', 'left')}
                 {head('calls', 'Calls scored')}
                 {framework.gates.map((g) => [
-                  head(`g${g.n}`, `O${g.n}`, 'right', `${outcomeLabel(g)}: average percentage`),
+                  head(`g${g.n}`, `O${g.n}`, 'right', copy ? `${outcomeLabel(g)}: average percentage` : outcomeLabel(g)),
                   g.n === detailN && head('openQuestions', 'Open questions per call'),
                 ])}
                 {head('focusAvg', 'Lowest outcome', 'left')}
@@ -318,7 +327,7 @@ export function CoordinatorTable({ rows, coordinators, loadCalls, framework, lin
                       <td style={s.td}>{c.calls}</td>
                       {c.gates.map((g) => (
                         <Fragment key={g.n}>
-                          <td title={`Average over ${g.calls} calls where it applies`} style={{ ...s.td, ...(g.n === c.focus ? { background: theme.blush, fontWeight: 700 } : {}) }}>{pct(g.avg)}</td>
+                          <td title={copy ? `Average over ${g.calls} calls where it applies` : `${pct(g.avg)} · ${callsText(g.calls)}`} style={{ ...s.td, ...(g.n === c.focus ? { background: theme.blush, fontWeight: 700 } : {}) }}>{pct(g.avg)}</td>
                           {g.n === detailN && <td style={s.td}>{perCall(c.openQuestions)}</td>}
                         </Fragment>
                       ))}
@@ -517,13 +526,13 @@ export interface ConversationQualityViewProps extends CQCommonProps {
   /** See CoordinatorTable. */
   loadCalls?: CQLoadCalls;
 }
-export function ConversationQualityView({ all, rows, loadCalls, framework, links, copy, theme = defaultTheme }: ConversationQualityViewProps) {
+export function ConversationQualityView({ all, rows, loadCalls, framework, links, copy, averageMinCalls = MIN_CALLS, theme = defaultTheme }: ConversationQualityViewProps) {
   const cq = useCQ(framework);
-  const sum = useMemo(() => cq.summarise(rows), [cq, rows]);
-  const weeks = useMemo(() => cq.weekly(rows), [cq, rows]);
-  const base = useMemo(() => cq.baseline(all), [cq, all]);
+  const sum = useMemo(() => cq.summarise(rows, 'w', averageMinCalls), [cq, rows, averageMinCalls]);
+  const weeks = useMemo(() => cq.weekly(rows, averageMinCalls), [cq, rows, averageMinCalls]);
+  const base = useMemo(() => cq.baseline(all, averageMinCalls), [cq, all, averageMinCalls]);
   const coordinators = useMemo(() => cq.byCoordinator(rows), [cq, rows]);
-  const common = { framework, links, copy, theme };
+  const common = { framework, links, copy, theme, averageMinCalls };
   return (
     <>
       <OutcomeAverages {...common} sum={sum} />
