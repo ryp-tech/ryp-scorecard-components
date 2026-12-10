@@ -245,7 +245,7 @@ export function createConversationQuality(fw: CQFramework) {
   /** The booking rate by call score band. */
   function bookedByBand(rows: CQCall[]) {
     const el = rows.filter((r) => r.el === 1 && callScore(r) != null);
-    const inBand = (s: number, b: CQFramework['scoreBands'][number]) => s >= b.min && (b.max == null || s < b.max);
+    const inBand = (s: number, b: CQFramework['scoreBands'][number]) => (b.min == null || s >= b.min) && (b.max == null || s < b.max);
     return fw.scoreBands.map((b) => ({ key: b.key, label: b.label, ...bookedAfterCall(el.filter((r) => inBand(callScore(r) as number, b))) }));
   }
 

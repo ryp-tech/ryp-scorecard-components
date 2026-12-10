@@ -56,7 +56,7 @@ export {
   BookedByScore, CriteriaSection,
 } from './cq/CQViews';
 export type {
-  CQCommonProps, ConversationQualityViewProps, OutcomeAveragesProps, Outcome2SectionProps, WeeklyTrendProps,
+  CQCommonProps, CQLoadCalls, ConversationQualityViewProps, OutcomeAveragesProps, Outcome2SectionProps, WeeklyTrendProps,
   CoordinatorTableProps, CallListProps, ScoreVsBookedProps, BookedByScoreProps, CriteriaSectionProps,
 } from './cq/CQViews';
 export { parseBlocks, parseInline, criteriaVersion } from './cq/markdown';

@@ -89,6 +89,9 @@ describe('booking rate and coordinators', () => {
     const byCp = Q.bookedByCheckpoint(el);
     expect(byCp.find((c) => c.name === 'a1')).toMatchObject({ met: { n: 10, rate: 1 }, notMet: { n: 10, rate: 0 } });
     expect(Q.bookedByBand(el).map((b) => [b.key, b.n, b.rate])).toEqual([['low', 10, 0], ['mid', 0, null], ['high', 10, 1]]);
+    // JSON-safe bands: no min = no lower bound (a framework served as JSON cannot carry -Infinity)
+    const open = createConversationQuality(JSON.parse(JSON.stringify({ ...fw, scoreBands: [{ key: 'lo', label: 'lo', max: 0.5 }, { key: 'hi', label: 'hi', min: 0.5 }] })));
+    expect(open.bookedByBand([...el, ...times(MIN_CALLS, () => call('2030-01-02', 'd', { sp: -5, bk: 1 }))]).map((b) => [b.key, b.n])).toEqual([['lo', 20], ['hi', 10]]);
   });
   it('a coordinator\'s calls newest first', () => {
     expect(Q.callsFor(rows, 'a')[0].co).toBe('Latest A');

@@ -1,6 +1,6 @@
 // Conversation Quality views: the scorecard by outcome, week and coordinator. Presentational only: the
 // consumer passes the call rows, its scoring framework, link builders and hint text (none ship here).
-import { Fragment, useMemo, useState, type CSSProperties, type ReactNode } from 'react';
+import { Fragment, useEffect, useMemo, useState, type CSSProperties, type ReactNode } from 'react';
 import {
   CartesianGrid, Cell, Line, LineChart, ReferenceLine, ResponsiveContainer, Scatter, ScatterChart, Tooltip, XAxis, YAxis, ZAxis,
 } from 'recharts';
@@ -195,11 +195,13 @@ export function CallList({ calls, framework, links, theme = defaultTheme }: Call
             const fr = cq.outcomeFractions(c);
             const ref = cq.gateScores(c.g);
             const quotes = cq.quotesOf(c);
-            const listen = c.lk && links?.listenUrl ? links.listenUrl(c.lk) : null;
-            const caseHref = c.ci && links?.caseUrl ? links.caseUrl(c.ci) : null;
+            const listen = links?.listenUrl?.(c) || null;
+            const caseHref = links?.caseUrl?.(c) || null;
+            const callHref = links?.scoreUrl?.(c) || null;
+            const when = `${fmtDate(c.date)}${c.tm ? ` ${c.tm}` : ''}`;
             return (
-              <tr key={`${c.date}-${c.tm}-${c.ci}-${i}`} style={{ verticalAlign: 'top' }}>
-                <td style={{ ...s.td, textAlign: 'left', whiteSpace: 'nowrap' }}>{fmtDate(c.date)} {c.tm}</td>
+              <tr key={c.call_id ?? `${c.date}-${c.tm}-${c.ci}-${i}`} style={{ verticalAlign: 'top' }}>
+                <td style={{ ...s.td, textAlign: 'left', whiteSpace: 'nowrap' }}>{callHref ? <a href={callHref} style={s.link}>{when}</a> : when}</td>
                 <td style={{ ...s.td, textAlign: 'left' }}>
                   {caseHref ? <a href={caseHref} target="_blank" rel="noopener noreferrer" style={s.link}>{c.cn || 'Case'}</a> : (c.cn || DASH)}
                 </td>
@@ -230,10 +232,50 @@ export function CallList({ calls, framework, links, theme = defaultTheme }: Call
   );
 }
 
-// ── Coordinator performance, sortable; a row opens the coordinator's calls ─────────────────────────────
-export interface CoordinatorTableProps extends CQCommonProps { rows: CQCall[]; coordinators: CQCoordinatorRow[] }
-export function CoordinatorTable({ rows, coordinators, framework, links, copy, theme = defaultTheme }: CoordinatorTableProps) {
+/**
+ * Loads one coordinator's calls (e.g. with their quotes) when their row is opened. Pass a new function
+ * when the range changes (e.g. useCallback on the range) and open rows reload.
+ */
+export type CQLoadCalls = (cu: string) => Promise<CQCall[]>;
+
+const newestFirst = (calls: CQCall[]) => [...calls].sort((a, b) => `${b.date} ${b.tm || ''}`.localeCompare(`${a.date} ${a.tm || ''}`));
+
+/** An opened coordinator's calls: from `loadCalls` when given (falling back to the rows on an error), else from the rows. */
+function CoordinatorCalls({ cu, rows, loadCalls, framework, links, theme }: CQCommonProps & { cu: string; rows: CQCall[]; loadCalls?: CQLoadCalls }) {
   const cq = useCQ(framework);
+  const fromRows = useMemo(() => cq.callsFor(rows, cu), [cq, rows, cu]);
+  const [loaded, setLoaded] = useState<{ calls: CQCall[] | null; failed: boolean }>({ calls: null, failed: false });
+  useEffect(() => {
+    if (!loadCalls) return undefined;
+    let live = true;
+    setLoaded({ calls: null, failed: false });
+    loadCalls(cu).then(
+      (calls) => { if (live) setLoaded({ calls: newestFirst(calls || []), failed: false }); },
+      () => { if (live) setLoaded({ calls: null, failed: true }); },
+    );
+    return () => { live = false; };
+  }, [loadCalls, cu]);
+  const s = styles(theme ?? defaultTheme);
+  if (loadCalls && !loaded.calls && !loaded.failed) {
+    return <div role="status" style={{ ...s.small, padding: '10px 16px', background: (theme ?? defaultTheme).warmWhite }}>Loading calls…</div>;
+  }
+  const calls = loadCalls && loaded.calls ? loaded.calls : fromRows;
+  return (
+    <>
+      {loaded.failed && <div role="alert" style={{ ...s.small, padding: '6px 16px 0', background: (theme ?? defaultTheme).warmWhite }}>Quotes could not be loaded; showing the calls without them.</div>}
+      <CallList framework={framework} links={links} theme={theme} calls={calls} />
+    </>
+  );
+}
+
+// ── Coordinator performance, sortable; a row opens the coordinator's calls ─────────────────────────────
+export interface CoordinatorTableProps extends CQCommonProps {
+  rows: CQCall[];
+  coordinators: CQCoordinatorRow[];
+  /** Load an opened coordinator's calls (e.g. with quotes); without it, their calls come from `rows`. */
+  loadCalls?: CQLoadCalls;
+}
+export function CoordinatorTable({ rows, coordinators, loadCalls, framework, links, copy, theme = defaultTheme }: CoordinatorTableProps) {
   const [sort, setSort] = useState<{ key: string; dir: 'asc' | 'desc' }>({ key: 'avgScore', dir: 'desc' });
   const [open, setOpen] = useState<string | null>(null);
   const sorted = useMemo(() => sortRows(coordinators as unknown as Record<string, unknown>[], sort.key, sort.dir) as unknown as CQCoordinatorRow[], [coordinators, sort]);
@@ -285,7 +327,7 @@ export function CoordinatorTable({ rows, coordinators, framework, links, copy, t
                       <td style={s.td}><CreditCell theme={theme} c={{ n: c.creditN, rate: c.bookedAfterCall }} /></td>
                     </tr>
                     {open === c.cu && (
-                      <tr><td colSpan={cols} style={{ padding: 0 }}><CallList framework={framework} links={links} theme={theme} calls={cq.callsFor(rows, c.cu)} /></td></tr>
+                      <tr><td colSpan={cols} style={{ padding: 0 }}><CoordinatorCalls framework={framework} links={links} theme={theme} cu={c.cu} rows={rows} loadCalls={loadCalls} /></td></tr>
                     )}
                   </Fragment>
                 );
@@ -454,8 +496,13 @@ export function CriteriaSection({ md, copy, theme = defaultTheme }: CriteriaSect
 }
 
 // ── Every section but the criteria, for the picked range (rows) and all calls (for the baseline) ───────
-export interface ConversationQualityViewProps extends CQCommonProps { all: CQCall[]; rows: CQCall[] }
-export function ConversationQualityView({ all, rows, framework, links, copy, theme = defaultTheme }: ConversationQualityViewProps) {
+export interface ConversationQualityViewProps extends CQCommonProps {
+  all: CQCall[];
+  rows: CQCall[];
+  /** See CoordinatorTable. */
+  loadCalls?: CQLoadCalls;
+}
+export function ConversationQualityView({ all, rows, loadCalls, framework, links, copy, theme = defaultTheme }: ConversationQualityViewProps) {
   const cq = useCQ(framework);
   const sum = useMemo(() => cq.summarise(rows), [cq, rows]);
   const weeks = useMemo(() => cq.weekly(rows), [cq, rows]);
@@ -467,7 +514,7 @@ export function ConversationQualityView({ all, rows, framework, links, copy, the
       <OutcomeAverages {...common} sum={sum} />
       <Outcome2Section {...common} rows={rows} />
       <WeeklyTrend {...common} weeks={weeks} base={base} />
-      <CoordinatorTable {...common} rows={rows} coordinators={coordinators} />
+      <CoordinatorTable {...common} rows={rows} coordinators={coordinators} loadCalls={loadCalls} />
       <ScoreVsBooked {...common} coordinators={coordinators} />
       <BookedByScore {...common} rows={rows} />
     </>

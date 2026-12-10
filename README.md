@@ -100,8 +100,9 @@ scoring, so this public package contains none of it.
 
 | Prop | What the consumer passes |
 | --- | --- |
-| `framework: CQFramework` | the outcomes, the detail outcome's groups and checkpoints, every checkpoint, the score bands and the baseline window |
-| `links?: CQLinks` | `caseUrl(id)` and `listenUrl(link)` builders; without them no link is rendered |
+| `framework: CQFramework` | the outcomes, the detail outcome's groups and checkpoints, every checkpoint, the score bands and the baseline window (plain JSON: it can be served by an API) |
+| `links?: CQLinks` | `caseUrl(call)`, `listenUrl(call)` and `scoreUrl(call)` builders, each given the whole row; a returned URL is used as is, and without a builder (or on null) no link is rendered |
+| `loadCalls?: (cu) => Promise<CQCall[]>` | `ConversationQualityView` / `CoordinatorTable`: loads an opened coordinator's calls (e.g. with quotes); without it they come from `rows`, and on an error the rows show with a note |
 | `copy?: CQCopy` | the hint text for each section and the booking-rate label; a missing key shows no hint |
 | `theme?: Theme` | colour override (defaults to `defaultTheme`) |
 

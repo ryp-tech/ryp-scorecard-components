@@ -12,7 +12,9 @@ export interface CQCall {
   cu?: string;
   /** Coordinator's display name. */
   co?: string;
-  /** Case id, passed to `links.caseUrl`. */
+  /** Call id (the consumer's key for one call; used by its own link builders). */
+  call_id?: string;
+  /** Case id. */
   ci?: string;
   /** Case number shown on the link. */
   cn?: string;
@@ -39,8 +41,10 @@ export interface CQCall {
   /** Quotes per outcome (q1..qN) and the client line (qf). */
   [quote: `q${number}`]: string | undefined;
   qf?: string;
-  /** Recording link, passed to `links.listenUrl`. */
+  /** Recording link or path (the consumer's link builder decides what to do with it). */
   lk?: string | null;
+  /** 1 when the call has a recording (for consumers that serve recordings by call id instead of `lk`). */
+  rec?: number | boolean | null;
   /** Sample weight for the call's own period (missing = 1; 0 = not in the sample). */
   w?: number | null;
   /** Baseline sample weight (missing = 1; 0 = not in the baseline sample). */
@@ -51,7 +55,8 @@ export interface CQGate { n: number; name: string }
 export interface CQGroup { key: string; label: string }
 export interface CQDetailCheckpoint { name: string; group: string; label: string }
 export interface CQCheckpoint { outcome: number; name: string; label: string }
-export interface CQScoreBand { key: string; label: string; min: number; max?: number }
+/** A call score band: `min` inclusive (missing = no lower bound), `max` exclusive (missing = no upper bound). JSON-safe. */
+export interface CQScoreBand { key: string; label: string; min?: number | null; max?: number | null }
 
 /** The scoring framework. Supplied by the consumer from its private code. */
 export interface CQFramework {
@@ -69,10 +74,17 @@ export interface CQFramework {
   clientQuoteLabel?: string;
 }
 
-/** Link builders. Without one, no link is shown. */
+/**
+ * Link builders, each given the whole call row. Return a URL, or null / undefined for no link; without a
+ * builder no link is shown. A returned URL is used as is (e.g. a short-lived signed link, or an app path).
+ */
 export interface CQLinks {
-  caseUrl?: (caseId: string) => string | null;
-  listenUrl?: (link: string) => string | null;
+  /** The case, opened in a new tab. */
+  caseUrl?: (call: CQCall) => string | null | undefined;
+  /** The recording, opened in a new tab. */
+  listenUrl?: (call: CQCall) => string | null | undefined;
+  /** The call's own page in the consumer's app (same tab), linked from the call's date and time. */
+  scoreUrl?: (call: CQCall) => string | null | undefined;
 }
 
 /** Explanatory text (the ⓘ hints). Every key is optional; a missing one shows no hint. */

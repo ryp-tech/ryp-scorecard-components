@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { ConversationQualityView, CallList, CriteriaSection, OutcomeAverages, createConversationQuality, exampleFramework as fw } from '../src';
-import type { CQCall } from '../src';
+import type { CQCall, CQLinks } from '../src';
 
 const text = (h: string) => h.replace(/<[^>]+>/g, ' ').replace(/&quot;/g, '"').replace(/&#x27;/g, "'").replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim();
 const rows: CQCall[] = Array.from({ length: 12 }, (_, i) => ({
@@ -18,11 +18,19 @@ describe('render', () => {
       expect(t).toContain(s);
     expect(html).not.toContain('href=');
   });
-  it('the call list links cases and recordings only through the consumer\'s builders', () => {
-    const links = { caseUrl: (id: string) => `https://crm.example/${id}`, listenUrl: (lk: string) => `https://media.example/${lk}` };
-    const html = renderToStaticMarkup(<CallList framework={fw} links={links} calls={rows.slice(0, 2)} />);
+  it('the call list links cases, recordings and the call page only through the consumer\'s builders, given the row', () => {
+    const links: CQLinks = {
+      caseUrl: (c) => (c.ci ? `https://crm.example/${c.ci}` : null),
+      listenUrl: (c) => (c.rec ? `/api/calls/${c.call_id}/recording` : null),
+      scoreUrl: (c) => `/calls/${c.call_id}`,
+    };
+    const calls = rows.slice(0, 2).map((c, i) => ({ ...c, call_id: `k${i}`, rec: i === 0 ? 1 : 0 }));
+    const html = renderToStaticMarkup(<CallList framework={fw} links={links} calls={calls} />);
     expect(html).toContain('href="https://crm.example/id0"');
-    expect(html).toContain('href="https://media.example/rec/0"');
+    expect(html).toContain('href="/api/calls/k0/recording"');
+    expect(html).not.toContain('href="/api/calls/k1/recording"');
+    expect(html).toContain('href="/calls/k1"');
+    expect(html.match(/target="_blank"/g)).toHaveLength(3);   // 2 cases + 1 recording; the call page stays in the app
     expect(text(html)).toContain('"made-up quote"');
     expect(text(renderToStaticMarkup(<CallList framework={fw} calls={rows.slice(0, 1)} />))).toContain('None');
   });
