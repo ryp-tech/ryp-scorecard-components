@@ -23,7 +23,7 @@ export default defineConfig({
       fileName: (format) => (format === 'es' ? 'index.js' : 'index.cjs'),
     },
     rollupOptions: {
-      external: ['react', 'react-dom', 'react/jsx-runtime', 'recharts'],
+      external: ['react', 'react-dom', 'react/jsx-runtime', 'recharts', 'react-day-picker'],
       output: {
         globals: { react: 'React', 'react-dom': 'ReactDOM', recharts: 'Recharts' },
       },

@@ -92,3 +92,33 @@ npm run typecheck  # tsc --noEmit
 See the Phase 2 spec (CCT Portal *My KPIs*). One package > duplicating the
 scorecard in cct-portal; presentational-only > pulling data fetching into the
 package; `viewerRole` prop > forking the components per audience.
+
+## Conversation Quality (0.3.0)
+
+The Conversation Quality views, **framework-agnostic**: the consumer supplies everything that describes its
+scoring, so this public package contains none of it.
+
+| Prop | What the consumer passes |
+| --- | --- |
+| `framework: CQFramework` | the outcomes, the detail outcome's groups and checkpoints, every checkpoint, the score bands and the baseline window |
+| `links?: CQLinks` | `caseUrl(id)` and `listenUrl(link)` builders; without them no link is rendered |
+| `copy?: CQCopy` | the hint text for each section and the booking-rate label; a missing key shows no hint |
+| `theme?: Theme` | colour override (defaults to `defaultTheme`) |
+
+| Export | Role |
+| --- | --- |
+| `ConversationQualityView` | every section below for `{ all, rows }` (all calls for the baseline; the picked range) |
+| `OutcomeAverages`, `Outcome2Section`, `WeeklyTrend`, `CoordinatorTable`, `CallList`, `ScoreVsBooked`, `BookedByScore` | the individual sections |
+| `CriteriaSection` | renders a criteria document passed as `md` (required; fetch it from your own backend, nothing is bundled) |
+| `createConversationQuality(framework)` | the pure maths: `summarise`, `weekly`, `baseline`, `byCoordinator`, `outcome2Detail`, `bookedByCheckpoint`, `bookedByBand`, … |
+| `DateRangeSelector`, `filterByRange` | range picking (`react-day-picker` is an optional peer dependency; import `react-day-picker/style.css` yourself) |
+| `parseBlocks`, `parseInline`, `criteriaVersion` | the small, HTML-free markdown reader |
+| `exampleFramework` | a synthetic framework for tests and previews; not a real scorecard |
+
+Rows are `CQCall` objects. Every share, average and rate is weighted by the row's sample weight (`w`, or `wb` for
+the baseline; missing = 1), counts are scored calls, and a figure on fewer than `MIN_CALLS` (10) scored calls is
+blank.
+
+**This repository is public.** `test/public-safety.test.ts` fails the build if `src/`, `dist/`, this README or
+`package.json` contains a service URL, bucket, project or store name, or if a criteria document is bundled. All
+tests use synthetic data only.
