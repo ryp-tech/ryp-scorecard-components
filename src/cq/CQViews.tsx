@@ -477,19 +477,34 @@ function MdBlockView({ b, theme }: { b: MdBlock; theme: Theme }) {
   return <p style={{ fontSize: 13, color: theme.charcoal, lineHeight: 1.5, margin: '6px 0' }}><Inline theme={theme} s={b.text} /></p>;
 }
 
-export interface CriteriaSectionProps { md: string; copy?: CQCopy; theme?: Theme }
-/** Renders a criteria document the consumer fetched (e.g. from its own backend). Nothing is bundled. */
-export function CriteriaSection({ md, copy, theme = defaultTheme }: CriteriaSectionProps) {
-  const blocks = useMemo(() => parseBlocks(md), [md]);
-  const version = criteriaVersion(md);
+export interface CriteriaSectionProps {
+  /** The criteria document, fetched by the consumer (nothing is bundled). Missing = not loaded yet. */
+  md?: string | null;
+  /** The version to show before `md` is loaded (once loaded, the document's own version line wins). */
+  version?: string | null;
+  /** Called each time the section is opened: fetch `md` here to load it only when wanted. */
+  onOpen?: () => void;
+  /** Shown instead of the document when `md` failed to load. */
+  error?: string | null;
+  copy?: CQCopy;
+  theme?: Theme;
+}
+/** Renders a criteria document the consumer supplies, collapsed until opened. */
+export function CriteriaSection({ md, version, onOpen, error, copy, theme = defaultTheme }: CriteriaSectionProps) {
+  const blocks = useMemo(() => (md ? parseBlocks(md) : []), [md]);
+  const shown = (md ? criteriaVersion(md) : null) || version || null;
   const s = styles(theme);
   return (
     <Card theme={theme}>
       <SectionTitle theme={theme} hint={copy?.criteria}>Conversation quality criteria</SectionTitle>
-      <div style={s.small}>Scorecard version {version || 'unknown'}.</div>
-      <details style={{ marginTop: 8 }}>
+      <div style={s.small}>Scorecard version {shown || 'unknown'}.</div>
+      <details style={{ marginTop: 8 }} onToggle={(e) => { if ((e.currentTarget as HTMLDetailsElement).open) onOpen?.(); }}>
         <summary style={{ cursor: 'pointer', fontSize: 13, fontWeight: 600, color: theme.charcoal }}>Show the criteria</summary>
-        <div style={{ marginTop: 8 }}>{blocks.map((b, i) => <MdBlockView key={i} b={b} theme={theme} />)}</div>
+        <div style={{ marginTop: 8 }}>
+          {md ? blocks.map((b, i) => <MdBlockView key={i} b={b} theme={theme} />)
+            : error ? <div role="alert" style={s.small}>{error}</div>
+              : <div role="status" style={s.small}>Loading the criteria…</div>}
+        </div>
       </details>
     </Card>
   );

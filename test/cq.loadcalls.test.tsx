@@ -46,3 +46,24 @@ describe('loadCalls', () => {
     expect(h.textContent).toContain('3 Jan 2030');
   });
 });
+
+describe('CriteriaSection, loaded on open', () => {
+  it('collapsed with no md: calls onOpen when opened and shows loading; renders md once given', async () => {
+    const { CriteriaSection } = await import('../src');
+    let opened = 0;
+    host = document.createElement('div'); document.body.appendChild(host);
+    root = createRoot(host);
+    const render = (md?: string) => act(async () => { root!.render(<CriteriaSection md={md} version="0.1" onOpen={() => { opened++; }} />); });
+    await render();
+    expect(host.textContent).toContain('Scorecard version 0.1.');
+    expect(opened).toBe(0);
+    const details = host.querySelector('details') as HTMLDetailsElement;
+    await act(async () => { details.open = true; details.dispatchEvent(new Event('toggle')); });
+    expect(opened).toBe(1);
+    expect(host.textContent).toContain('Loading the criteria');
+    await render('# Made-up heading\nScorecard version: `0.2`\n\nA made-up line.');
+    expect(host.textContent).toContain('Scorecard version 0.2.');
+    expect(host.textContent).toContain('Made-up heading');
+    expect(host.textContent).not.toContain('Loading the criteria');
+  });
+});
